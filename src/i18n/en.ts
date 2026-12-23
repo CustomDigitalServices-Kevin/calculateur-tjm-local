@@ -70,8 +70,8 @@ export const en: Dictionary<typeof fr> = {
     incomplete: "Correct the highlighted fields to compute your rate.",
   },
   invalid: {
-    days: "Enter a number of days between 0 and 366.",
-    amount: "Enter a positive amount with at most two decimals.",
-    percent: "Enter a percentage between 0 and 100.",
+    days: "Enter a number of days between 0 and 366 with at most one decimal.",
+    amount: "Enter an amount between 0 and 10,000,000 with at most two decimals.",
+    percent: "Enter a percentage between 0 and 100 with at most two decimals.",
   },
 };

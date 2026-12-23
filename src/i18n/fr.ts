@@ -69,8 +69,8 @@ export const fr = {
     incomplete: "Corrigez les champs signalés pour calculer votre tarif.",
   },
   invalid: {
-    days: "Saisissez un nombre de jours entre 0 et 366.",
-    amount: "Saisissez un montant positif, avec deux décimales au plus.",
-    percent: "Saisissez un pourcentage entre 0 et 100.",
+    days: "Saisissez un nombre de jours entre 0 et 366, avec une décimale au plus.",
+    amount: "Saisissez un montant entre 0 et 10 000 000, avec deux décimales au plus.",
+    percent: "Saisissez un pourcentage entre 0 et 100, avec deux décimales au plus.",
   },
 };

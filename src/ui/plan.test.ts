@@ -1,4 +1,6 @@
 import { expect, test } from "vitest";
+import { en } from "../i18n/en";
+import { fr } from "../i18n/fr";
 import { example, readPlan } from "./plan";
 
 test("turns monthly amounts into yearly ones and percentages into shares", () => {
@@ -19,4 +21,13 @@ test("refuses a plan with one unusable field", () => {
 test("reads English thousands separators", () => {
   expect(readPlan({ ...example, income: "3,500.50" }, "en")?.income).toBe(42_006);
   expect(readPlan({ ...example, income: "3,500.50" }, "fr")).toBeNull();
+});
+
+test("messages give every limit of the field", () => {
+  expect(fr.invalid.days).toMatch(/366.*une décimale/);
+  expect(fr.invalid.amount).toMatch(/10 000 000.*deux décimales/);
+  expect(fr.invalid.percent).toMatch(/100.*deux décimales/);
+  expect(en.invalid.days).toMatch(/366.*one decimal/);
+  expect(en.invalid.amount).toMatch(/10,000,000.*two decimals/);
+  expect(en.invalid.percent).toMatch(/100.*two decimals/);
 });
