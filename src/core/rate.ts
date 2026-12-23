@@ -1,0 +1,118 @@
+/** Every amount is in euros per year, every share between 0 and 1. */
+export interface Calendar {
+  weekdays: number;
+  holidays: number;
+  leave: number;
+  training: number;
+  prospecting: number;
+  admin: number;
+  idle: number;
+}
+
+export type Basis = "turnover" | "income";
+
+export interface Plan {
+  calendar: Calendar;
+  income: number;
+  costs: readonly number[];
+  /** Contributions, as a share of the turnover or of the target income. */
+  contributions: { basis: Basis; share: number };
+  /** Share of the price kept as a safety margin. */
+  margin: number;
+}
+
+export type Failure = "noBillableDay" | "sharesTooHigh";
+
+export interface Rates {
+  billableDays: number;
+  costs: number;
+  /** Day rate that pays costs, contributions and target income, with no margin. */
+  threshold: number;
+  /** Day rate including the margin, rounded up to the next euro. */
+  target: number;
+}
+
+export type Result = { ok: true; rates: Rates } | { ok: false; failure: Failure };
+
+export function billableDays(calendar: Calendar) {
+  const { weekdays, holidays, leave, training, prospecting, admin, idle } = calendar;
+  return weekdays - holidays - leave - training - prospecting - admin - idle;
+}
+
+function total(values: readonly number[]) {
+  return values.reduce((sum, value) => sum + value, 0);
+}
+
+/** Split the plan into what the turnover pays once and what grows with it. */
+function burden(plan: Plan) {
+  const { basis, share } = plan.contributions;
+  const fixed = plan.income + total(plan.costs) + (basis === "income" ? plan.income * share : 0);
+  return { fixed, variable: basis === "turnover" ? share : 0 };
+}
+
+/** Round up, without turning 500.00000000000006 into 501. */
+function ceilEuro(value: number) {
+  return Math.ceil(Number(value.toFixed(6)));
+}
+
+export function computeRates(plan: Plan): Result {
+  const days = billableDays(plan.calendar);
+  if (days <= 0) return { ok: false, failure: "noBillableDay" };
+  const { fixed, variable } = burden(plan);
+  if (variable + plan.margin >= 1) return { ok: false, failure: "sharesTooHigh" };
+  return {
+    ok: true,
+    rates: {
+      billableDays: days,
+      costs: total(plan.costs),
+      threshold: fixed / (1 - variable) / days,
+      target: ceilEuro(fixed / (1 - variable - plan.margin) / days),
+    },
+  };
+}
+
+export interface Scenario {
+  occupancy: number;
+  days: number;
+  turnover: number;
+  /** What remains once costs, contributions and target income are paid. Can be negative. */
+  margin: number;
+  marginShare: number;
+}
+
+export const occupancies = [0.5, 0.6, 0.7, 0.8, 0.9, 1];
+
+export function scenarios(plan: Plan, dayRate: number): Scenario[] {
+  const { fixed, variable } = burden(plan);
+  return occupancies.map((occupancy) => {
+    const days = billableDays(plan.calendar) * occupancy;
+    const turnover = days * dayRate;
+    const margin = turnover * (1 - variable) - fixed;
+    return { occupancy, days, turnover, margin, marginShare: turnover > 0 ? margin / turnover : 0 };
+  });
+}
+
+function normalize(name: string) {
+  return name
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+/** Names used by several paid cost lines: the same expense is probably entered twice. */
+export function repeatedCosts(lines: readonly { name: string; amount: number }[]) {
+  const seen = new Map<string, number>();
+  for (const line of lines) {
+    const key = normalize(line.name);
+    if (key && line.amount > 0) seen.set(key, (seen.get(key) ?? 0) + 1);
+  }
+  return lines
+    .filter((line, index) => {
+      const key = normalize(line.name);
+      const first = lines.findIndex((other) => normalize(other.name) === key);
+      return index === first && (seen.get(key) ?? 0) > 1;
+    })
+    .map((line) => line.name.trim());
+}

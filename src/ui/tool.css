@@ -1,0 +1,111 @@
+.fields {
+  align-items: start;
+}
+.cost {
+  display: grid;
+  gap: 0.75rem 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: start;
+  padding-block: 1rem;
+  border-top: 1px solid var(--line);
+}
+.cost > button {
+  /* Line up with the inputs, below the label row. */
+  margin-top: 1.85rem;
+}
+.choice {
+  display: grid;
+  gap: 0.35rem;
+}
+.choice-label {
+  font-weight: 600;
+}
+input[aria-invalid="true"] {
+  border-color: #a34a00;
+  box-shadow: inset 0 0 0 1px #a34a00;
+}
+.field-error {
+  color: #743700;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.total {
+  margin-top: 1.25rem;
+  font-weight: 600;
+}
+.total output {
+  margin-left: 0.4rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.result {
+  border-top: 3px solid var(--accent);
+}
+.figures {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.figures dd {
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+.figures .big {
+  font-size: clamp(1.9rem, 5vw, 3rem);
+  line-height: 1.15;
+  color: var(--accent);
+}
+.figures .note {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.short td:last-child,
+.short td:nth-last-child(2) {
+  color: #a34a00;
+  font-weight: 600;
+}
+@media (max-width: 40rem) {
+  .cost > button {
+    margin-top: 0;
+  }
+  /* Each table row becomes a card, nothing scrolls sideways. */
+  .cards,
+  .cards tbody {
+    display: block;
+  }
+  .cards thead {
+    position: absolute;
+    display: block;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .cards tr,
+  .cards th[scope="row"],
+  .cards td {
+    display: block;
+    max-width: none;
+  }
+  .cards tr {
+    margin-bottom: 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 0.55rem;
+  }
+  .cards th[scope="row"] {
+    border-top: 0;
+    font-size: 1.1rem;
+  }
+  .cards td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .cards td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-weight: 400;
+  }
+}
