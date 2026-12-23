@@ -51,6 +51,13 @@ test("FICHE: blocks the result when tenths of a day leave nothing", async ({ pag
   await expect(page.getByTestId("target")).toHaveCount(0);
 });
 
+test("reads English thousands separators", async ({ page }) => {
+  await openApp(page, "en");
+  await page.getByTestId("income").fill("3,500");
+  // The starting example: 64,860 to pay over 180 days.
+  await expect(page.getByTestId("threshold")).toHaveText("€360.33");
+});
+
 test("FICHE: warns about an expense entered twice", async ({ page }) => {
   await openApp(page);
   await expect(page.getByTestId("repeated")).toHaveCount(0);

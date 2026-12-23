@@ -21,12 +21,12 @@ interface Props {
 }
 
 export function Costs({ costs, setCosts }: Props) {
-  const { t } = useLocale();
+  const { t, language } = useLocale();
   const nameOf = ({ name }: CostInput) => ("text" in name ? name.text : t.examples[name.example]);
   const repeated = repeatedCosts(
     costs.map((cost) => ({
       name: nameOf(cost),
-      amount: parseNumber(cost.amount, ranges.amount) ?? 0,
+      amount: parseNumber(cost.amount, ranges.amount, language) ?? 0,
     })),
   );
   function update(id: number, change: Partial<CostInput>) {

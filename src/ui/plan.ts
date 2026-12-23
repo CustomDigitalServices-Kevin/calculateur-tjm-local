@@ -1,6 +1,7 @@
 import type { CostInput } from "../components/Costs";
 import { parseNumber, ranges } from "../core/input";
 import type { Basis, Calendar, Plan } from "../core/rate";
+import type { Language } from "../i18n/language";
 
 export type CalendarInput = Record<keyof Calendar, string>;
 
@@ -35,8 +36,8 @@ export const example: PlanInput = {
   ],
 };
 
-export function readCalendar(input: CalendarInput): Calendar | null {
-  const day = (key: keyof Calendar) => parseNumber(input[key], ranges.days);
+export function readCalendar(input: CalendarInput, language: Language): Calendar | null {
+  const day = (key: keyof Calendar) => parseNumber(input[key], ranges.days, language);
   const [weekdays, holidays, leave] = [day("weekdays"), day("holidays"), day("leave")];
   const [training, prospecting] = [day("training"), day("prospecting")];
   const [admin, idle] = [day("admin"), day("idle")];
@@ -46,15 +47,15 @@ export function readCalendar(input: CalendarInput): Calendar | null {
 }
 
 /** Null as soon as one field is unusable: a partial rate would be wrong without saying so. */
-export function readPlan(input: PlanInput): Plan | null {
-  const calendar = readCalendar(input.calendar);
-  const income = parseNumber(input.income, ranges.amount);
-  const share = parseNumber(input.share, ranges.percent);
-  const margin = parseNumber(input.margin, ranges.percent);
+export function readPlan(input: PlanInput, language: Language): Plan | null {
+  const calendar = readCalendar(input.calendar, language);
+  const income = parseNumber(input.income, ranges.amount, language);
+  const share = parseNumber(input.share, ranges.percent, language);
+  const margin = parseNumber(input.margin, ranges.percent, language);
   if (!calendar || income === null || share === null || margin === null) return null;
   const costs: number[] = [];
   for (const cost of input.costs) {
-    const amount = parseNumber(cost.amount, ranges.amount);
+    const amount = parseNumber(cost.amount, ranges.amount, language);
     if (amount === null) return null;
     costs.push(cost.period === "month" ? amount * 12 : amount);
   }

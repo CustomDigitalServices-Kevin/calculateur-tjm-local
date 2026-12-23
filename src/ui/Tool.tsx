@@ -25,7 +25,7 @@ const dayFields = [
 
 function Days({ input, update }: Panel) {
   const { t, language } = useLocale();
-  const calendar = readCalendar(input.calendar);
+  const calendar = readCalendar(input.calendar, language);
   return (
     <section aria-labelledby="days">
       <h2 id="days">
@@ -112,12 +112,12 @@ function Money({ input, update }: Panel) {
 }
 
 export function Tool() {
-  const { t } = useLocale();
+  const { t, language } = useLocale();
   const [input, setInput] = useState(example);
   function update(change: Partial<PlanInput>) {
     setInput((current) => ({ ...current, ...change }));
   }
-  const plan = readPlan(input);
+  const plan = readPlan(input, language);
   const result = plan && computeRates(plan);
   return (
     <>
