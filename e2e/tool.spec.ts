@@ -41,6 +41,16 @@ test("FICHE: blocks the result without a billable day", async ({ page }) => {
   await expect(page.getByTestId("target")).toHaveCount(0);
 });
 
+test("FICHE: blocks the result when tenths of a day leave nothing", async ({ page }) => {
+  await openApp(page);
+  await page.getByTestId("leave").fill("25,1");
+  await page.getByTestId("training").fill("5,2");
+  await page.getByTestId("idle").fill("199,7");
+  await expect(page.getByTestId("billable")).toHaveText("0");
+  await expect(page.getByTestId("failure")).toContainText("Aucun jour facturable");
+  await expect(page.getByTestId("target")).toHaveCount(0);
+});
+
 test("FICHE: warns about an expense entered twice", async ({ page }) => {
   await openApp(page);
   await expect(page.getByTestId("repeated")).toHaveCount(0);

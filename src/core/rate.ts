@@ -34,9 +34,11 @@ export interface Rates {
 
 export type Result = { ok: true; rates: Rates } | { ok: false; failure: Failure };
 
+/** Days have one decimal at most: rounding to it removes the noise of binary fractions. */
 export function billableDays(calendar: Calendar) {
   const { weekdays, holidays, leave, training, prospecting, admin, idle } = calendar;
-  return weekdays - holidays - leave - training - prospecting - admin - idle;
+  const days = weekdays - holidays - leave - training - prospecting - admin - idle;
+  return Math.round(days * 10) / 10;
 }
 
 function total(values: readonly number[]) {
@@ -59,14 +61,16 @@ export function computeRates(plan: Plan): Result {
   const days = billableDays(plan.calendar);
   if (days <= 0) return { ok: false, failure: "noBillableDay" };
   const { fixed, variable } = burden(plan);
-  if (variable + plan.margin >= 1) return { ok: false, failure: "sharesTooHigh" };
+  // Shares have four decimals at most, so six keep every real difference and drop the noise.
+  const left = Number((1 - variable - plan.margin).toFixed(6));
+  if (left <= 0) return { ok: false, failure: "sharesTooHigh" };
   return {
     ok: true,
     rates: {
       billableDays: days,
       costs: total(plan.costs),
       threshold: fixed / (1 - variable) / days,
-      target: ceilEuro(fixed / (1 - variable - plan.margin) / days),
+      target: ceilEuro(fixed / left / days),
     },
   };
 }

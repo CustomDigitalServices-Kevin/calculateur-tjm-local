@@ -59,6 +59,27 @@ describe("rates", () => {
     }
   });
 
+  test("FICHE: refuses to compute when tenths of a day leave exactly nothing", () => {
+    // 261 - 9 - 25.1 - 5.2 - 12 - 10 = 199.7, which floating point misses by 3e-14.
+    const tenths = { ...calendar, leave: 25.1, training: 5.2, idle: 199.7 };
+    expect(billableDays(tenths)).toBe(0);
+    expect(computeRates({ ...plan, calendar: tenths })).toEqual({
+      ok: false,
+      failure: "noBillableDay",
+    });
+    expect(billableDays({ ...tenths, idle: 199.6 })).toBe(0.1);
+  });
+
+  test("refuses hundredths of a percent that add up to the whole turnover", () => {
+    // Typed percentages are divided by 100, as readPlan does.
+    const share = (hundredths: number) => Number((hundredths / 100).toFixed(2)) / 100;
+    for (let hundredths = 1; hundredths < 10_000; hundredths += 1) {
+      const contributions = { basis: "turnover", share: share(hundredths) } as const;
+      const margin = share(10_000 - hundredths);
+      expect(computeRates({ ...plan, contributions, margin }).ok).toBe(false);
+    }
+  });
+
   test("refuses shares that eat the whole turnover", () => {
     const heavy = { ...plan, contributions: { basis: "turnover", share: 0.9 } as const };
     expect(computeRates({ ...heavy, margin: 0.1 })).toEqual({
