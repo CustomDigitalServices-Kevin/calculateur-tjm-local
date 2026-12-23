@@ -122,4 +122,7 @@ test("FICHE: spots the same expense entered twice, whatever the case and accents
     { name: "", amount: 5 },
   ];
   expect(repeatedCosts(lines)).toEqual(["Matériel"]);
+  const tools = ["C++", "C#", "c++"].map((name) => ({ name, amount: 10 }));
+  expect(repeatedCosts(tools.slice(0, 2))).toEqual([]);
+  expect(repeatedCosts(tools)).toEqual(["C++"]);
 });
