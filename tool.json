@@ -1,0 +1,9 @@
+{
+  "slug": "calculateur-tjm",
+  "repo": "calculateur-tjm-local",
+  "port": 4185,
+  "name": {
+    "fr": "Calculateur de TJM freelance",
+    "en": "Freelance day rate calculator"
+  }
+}
