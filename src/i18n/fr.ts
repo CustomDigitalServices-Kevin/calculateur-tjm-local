@@ -37,6 +37,7 @@ export const fr = {
   period: "Fréquence",
   periods: { month: "Par mois", year: "Par an" },
   add: "Ajouter une dépense",
+  full: "Vous avez atteint la limite de {max} dépenses. Regroupez-en ou supprimez-en une pour continuer.",
   remove: "Supprimer {name}",
   line: "Dépense {n}",
   examples: {
@@ -70,13 +71,13 @@ export const fr = {
   },
   occupancy: "Et si toutes les journées ne sont pas vendues ?",
   occupancyHint:
-    "Pour un tarif de {rate}. Le taux d'occupation est la part de vos jours facturables réellement vendue. Le revenu est ce qui vous reste, frais et cotisations payés ; la marge est ce qui dépasse le revenu visé, ou ce qui manque.",
+    "Pour un tarif de {rate}. Le taux d'occupation est la part de vos jours facturables réellement vendue. Le revenu est ce qui vous reste, frais et cotisations payés ; la marge nette est ce que ce revenu ajoute au revenu visé sur l'année, ou ce qui lui manque.",
   columns: {
     occupancy: "Taux d'occupation",
     days: "Jours vendus",
     turnover: "Chiffre d'affaires",
     income: "Revenu par mois",
-    margin: "Marge par an",
+    margin: "Marge nette par an",
     verdict: "Revenu visé",
   },
   reached: "Atteint",
@@ -86,6 +87,8 @@ export const fr = {
       "Aucun jour facturable : les absences et le temps non vendu atteignent ou dépassent les jours de l'année. Réduisez-les pour calculer un tarif.",
     sharesTooHigh:
       "Les cotisations et la marge absorbent tout le chiffre d'affaires. Baissez l'un des deux taux.",
+    marginTooHigh:
+      "La marge de sécurité absorbe tout le tarif. Choisissez une marge inférieure à 100 %.",
     incomplete: "Corrigez les champs signalés pour calculer votre tarif.",
   },
   invalid: {

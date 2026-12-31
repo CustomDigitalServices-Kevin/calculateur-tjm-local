@@ -17,8 +17,12 @@ export const ranges = {
  * In English, commas followed by three digits separate thousands: 3,500 or 3,500.50.
  */
 export function parseNumber(text: string, range: Range, language: Language) {
-  const typed = text.replace(/[ \u00a0\u202f]/g, "");
-  const thousands = language === "en" && /^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(typed);
+  const spaceless = text.replace(/[ \u00a0\u2009\u202f]/g, "");
+  // Swiss thousands: 3'500 or 3\u2019500.50.
+  const swiss = /^[1-9]\d{0,2}(?:['\u2019]\d{3})+(?:[.,]\d+)?$/.test(spaceless);
+  const typed = swiss ? spaceless.replace(/['\u2019]/g, "") : spaceless;
+  const thousands =
+    !swiss && language === "en" && /^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(typed);
   const compact = thousands ? typed.replaceAll(",", "") : typed.replace(",", ".");
   const match = /^\d+(?:\.(\d+))?$/.exec(compact);
   if (!match || (match[1]?.length ?? 0) > range.decimals) return null;

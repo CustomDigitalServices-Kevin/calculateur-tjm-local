@@ -170,6 +170,7 @@ button {
   overflow-wrap: anywhere;
 }
 button:disabled,
+button[aria-disabled="true"],
 input:disabled,
 select:disabled {
   cursor: default;

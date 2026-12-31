@@ -3,6 +3,8 @@ import { accessible, fits, openApp } from "./helpers";
 
 /** 200 billable days, 40,020 of income, 50% contributions, 10,000 of costs. */
 async function fill(page: Page) {
+  await page.getByTestId("weekdays").fill("261");
+  await page.getByTestId("holidays").fill("9");
   await page.getByTestId("idle").fill("0");
   await page.getByTestId("income").fill("3335");
   await page.getByTestId("share").fill("50");
@@ -43,6 +45,8 @@ test("FICHE: blocks the result without a billable day", async ({ page }) => {
 
 test("FICHE: blocks the result when tenths of a day leave nothing", async ({ page }) => {
   await openApp(page);
+  await page.getByTestId("weekdays").fill("261");
+  await page.getByTestId("holidays").fill("9");
   await page.getByTestId("leave").fill("25,1");
   await page.getByTestId("training").fill("5,2");
   await page.getByTestId("idle").fill("199,7");
@@ -53,9 +57,10 @@ test("FICHE: blocks the result when tenths of a day leave nothing", async ({ pag
 
 test("reads English thousands separators", async ({ page }) => {
   await openApp(page, "en");
+  await page.getByTestId("holidays").fill("9");
   await page.getByTestId("income").fill("3,500");
-  // The starting example: 64,860 to pay over 180 days.
-  await expect(page.getByTestId("threshold")).toHaveText("$360.33");
+  // The starting example: 64,860 to pay over 180 days, 360.333 rounded up.
+  await expect(page.getByTestId("threshold")).toHaveText("$360.34");
 });
 
 test("FICHE: warns about an expense entered twice", async ({ page }) => {
@@ -85,15 +90,15 @@ test("shows what the user's own rate leaves, and uses it in the table", async ({
   await fill(page);
   await page.getByTestId("own-rate").fill("400");
   // (80,000 - 10,000) / 1.5 / 12 = 3,888.89.
-  await expect(page.getByTestId("own-income")).toContainText("3\u202f889\u00a0€ par mois");
+  await expect(page.getByTestId("own-income")).toContainText("3\u202f888,88\u00a0€ par mois");
   await expect(page.getByTestId("own-income")).toContainText("est atteint");
   await expect(page.getByTestId("scenarios").getByRole("row").last()).toContainText(
     "80\u202f000\u00a0€",
   );
   await page.getByTestId("own-rate").fill("300");
-  await expect(page.getByTestId("own-income")).toContainText("2\u202f778\u00a0€ par mois");
+  await expect(page.getByTestId("own-income")).toContainText("2\u202f777,77\u00a0€ par mois");
   await expect(page.getByTestId("own-income")).toContainText("n'est pas atteint");
-  await expect(page.getByTestId("summary")).toContainText("TJM de 300,00");
+  await expect(page.getByTestId("summary")).toContainText("TJM de 300\u00a0€");
   await accessible(page);
   await fits(page);
   await page.getByTestId("own-rate").fill("");
@@ -126,4 +131,44 @@ test("changes the currency, removes one line at a time and keeps odd names", asy
   await expect(page.getByTestId("cost-add")).toBeFocused();
   await page.getByTestId("cost-name-1").fill("$& {name}");
   await expect(page.getByTestId("cost-remove-1")).toHaveText("Supprimer $& {name}");
+});
+
+test("the sentence and the table agree around the threshold", async ({ page }) => {
+  await openApp(page);
+  await page.getByTestId("holidays").fill("9");
+  await expect(page.getByTestId("threshold")).toHaveText("360,34\u00a0€");
+  const full = page.getByTestId("scenarios").getByRole("row").last();
+  await page.getByTestId("own-rate").fill("360,34");
+  await expect(page.getByTestId("own-income")).toContainText("est atteint");
+  await expect(full).not.toContainText("Non atteint");
+  await page.getByTestId("own-rate").fill("360,33");
+  await expect(page.getByTestId("own-income")).toContainText("3\u202f499,96\u00a0€ par mois");
+  await expect(page.getByTestId("own-income")).toContainText("n'est pas atteint");
+  await expect(full).toContainText("Non atteint");
+  await expect(full).toContainText("-1\u00a0€");
+});
+
+test("stops at 30 expenses and keeps the keyboard focus", async ({ page }) => {
+  await openApp(page);
+  for (let line = 5; line <= 30; line++) await page.getByTestId("cost-add").click();
+  await expect(page.getByTestId("full")).toContainText("30");
+  await page.getByTestId("cost-add").press("Enter");
+  await expect(page.getByTestId("cost-name-31")).toHaveCount(0);
+  await page.getByTestId("cost-remove-30").press("Enter");
+  await expect(page.getByTestId("cost-add")).toBeFocused();
+  await expect(page.getByTestId("full")).toHaveCount(0);
+});
+
+test("asks before losing typed values, not before", async ({ page }) => {
+  await openApp(page);
+  let asked = 0;
+  page.on("dialog", (dialog) => {
+    asked += 1;
+    void dialog.accept();
+  });
+  await page.reload();
+  expect(asked).toBe(0);
+  await page.getByTestId("income").fill("4000");
+  await page.reload();
+  expect(asked).toBe(1);
 });

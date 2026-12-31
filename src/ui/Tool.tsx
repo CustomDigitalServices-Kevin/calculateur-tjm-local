@@ -5,7 +5,7 @@ import { Money } from "../components/Money";
 import { Results } from "../components/Results";
 import { computeRates } from "../core/rate";
 import { useLocale } from "../i18n/context";
-import { example, type PlanInput, readPlan } from "./plan";
+import { exampleFor, type PlanInput, readPlan } from "./plan";
 import "./tool.css";
 
 /** Closing or reloading the tab would lose what was typed: let the browser ask first. */
@@ -25,7 +25,7 @@ function useLeaveConfirmation(active: boolean) {
 export function Tool() {
   const { t, language } = useLocale();
   const [start] = useState<PlanInput>({
-    ...example,
+    ...exampleFor(new Date().getFullYear()),
     currency: language === "fr" ? "EUR" : "USD",
   });
   const [input, setInput] = useState(start);

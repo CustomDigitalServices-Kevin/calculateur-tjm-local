@@ -6,7 +6,7 @@ Fixez un tarif journalier à partir du revenu visé et des jours réellement fac
 navigateur. Outil gratuit sous [licence MIT](LICENSE).
 
 1. Retirez des jours de l'année les congés, la prospection, l'administration et les périodes sans mission. Les
-   jours de la semaine et les jours fériés français se remplissent selon l'année.
+   jours de la semaine et les jours fériés français sont remplis pour l'année en cours ou la suivante.
 2. Indiquez le revenu visé, votre taux de cotisations et la marge de sécurité.
 3. Listez vos frais, puis lisez le seuil, le tarif cible, et le revenu et la marge si toutes les journées ne sont
    pas vendues.
@@ -16,8 +16,9 @@ navigateur. Outil gratuit sous [licence MIT](LICENSE).
 
 - Jours facturables = jours de semaine moins toutes les absences et le temps non vendu.
 - À payer = revenu visé + frais + cotisations. Chaque frais est compté une seule fois.
-- Seuil = à payer / jours facturables. Si les cotisations portent sur le chiffre d'affaires, elles
+- Seuil = à payer / jours facturables, arrondi au centime supérieur. Si les cotisations portent sur le chiffre d'affaires, elles
   s'appliquent au tarif lui-même : seuil = (revenu + frais) / (1 - taux) / jours.
+- Marge nette = revenu laissé moins revenu visé, sur l'année, cotisations payées.
 - Tarif cible = tarif qui laisse la marge choisie, en pourcentage du tarif, arrondi à l'unité supérieure.
 - Revenu laissé par un tarif = (chiffre d'affaires - frais) / (1 + taux), ou chiffre d'affaires x (1 - taux) -
   frais si les cotisations portent sur le chiffre d'affaires. Une perte ne paie pas de cotisations sur le revenu.
@@ -49,7 +50,7 @@ Set a day rate from your target income and the days you can really bill, in your
 [MIT license](LICENSE).
 
 1. Take leave, prospecting, administration and periods without a contract off the year. Weekdays and French
-   public holidays can be filled in for a given year.
+   public holidays are filled in for the current or the next year.
 2. Enter your target income, contribution rate and safety margin.
 3. List your expenses, then read the threshold, the target rate, and the income and margin when some days are
    not sold.
@@ -59,8 +60,9 @@ Set a day rate from your target income and the days you can really bill, in your
 
 - Billable days = weekdays minus every absence and all unsold time.
 - To pay = target income + expenses + contributions. Each expense counts once.
-- Threshold = to pay / billable days. When contributions are based on turnover they apply to the rate
+- Threshold = to pay / billable days, rounded up to the cent. When contributions are based on turnover they apply to the rate
   itself: threshold = (income + expenses) / (1 - rate) / days.
+- Net margin = income left minus target income, over the year, contributions paid.
 - Target rate = the rate that leaves the chosen margin, as a share of the rate, rounded up to a whole amount.
 - Income left by a rate = (turnover - expenses) / (1 + rate), or turnover x (1 - rate) - expenses when
   contributions are based on turnover. A loss pays no contributions on income.

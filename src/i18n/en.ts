@@ -38,6 +38,7 @@ export const en: Dictionary<typeof fr> = {
   period: "Frequency",
   periods: { month: "Per month", year: "Per year" },
   add: "Add an expense",
+  full: "You have reached the limit of {max} expenses. Group some or remove one to continue.",
   remove: "Remove {name}",
   line: "Expense {n}",
   examples: {
@@ -71,13 +72,13 @@ export const en: Dictionary<typeof fr> = {
   },
   occupancy: "What if some days are not sold?",
   occupancyHint:
-    "For a rate of {rate}. Occupancy is the share of your billable days that you really sell. The income is what you keep once expenses and contributions are paid; the margin is what exceeds the target income, or what is missing.",
+    "For a rate of {rate}. Occupancy is the share of your billable days that you really sell. The income is what you keep once expenses and contributions are paid; the net margin is what this income adds to the target income over the year, or what is missing.",
   columns: {
     occupancy: "Occupancy",
     days: "Days sold",
     turnover: "Turnover",
     income: "Income per month",
-    margin: "Margin per year",
+    margin: "Net margin per year",
     verdict: "Target income",
   },
   reached: "Reached",
@@ -87,6 +88,7 @@ export const en: Dictionary<typeof fr> = {
       "No billable day: absences and unsold time use up all the days of the year. Reduce them to compute a rate.",
     sharesTooHigh:
       "Contributions and margin absorb the whole turnover. Lower one of the two rates.",
+    marginTooHigh: "The safety margin absorbs the whole rate. Choose a margin below 100%.",
     incomplete: "Correct the highlighted fields to compute your rate.",
   },
   invalid: {

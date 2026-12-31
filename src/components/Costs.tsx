@@ -36,14 +36,18 @@ export function Costs({ costs, currency, setCosts }: Props) {
   function update(id: number, change: Partial<CostInput>) {
     setCosts(costs.map((cost) => (cost.id === id ? { ...cost, ...change } : cost)));
   }
+  const full = costs.length >= MAX_COSTS;
   function add() {
+    if (full) return;
     const id = Math.max(0, ...costs.map((cost) => cost.id)) + 1;
     setCosts([...costs, { id, name: { text: "" }, amount: "0", period: "month" }]);
   }
   return (
     <section aria-labelledby="costs">
       <h2 id="costs">
-        <span className="step">3</span>
+        <span className="step" aria-hidden="true">
+          3
+        </span>
         {t.costs}
       </h2>
       <p>{t.costsHint}</p>
@@ -103,7 +107,7 @@ export function Costs({ costs, currency, setCosts }: Props) {
       <button
         ref={addButton}
         data-testid="cost-add"
-        disabled={costs.length >= MAX_COSTS}
+        aria-disabled={full}
         onClick={add}
         onKeyDown={(event) => {
           // A key still held down after a removal would add lines.
@@ -113,6 +117,7 @@ export function Costs({ costs, currency, setCosts }: Props) {
         {t.add}
       </button>
       <div role="status">
+        {full && <p data-testid="full">{t.full.replace("{max}", String(MAX_COSTS))}</p>}
         {repeated.length > 0 && (
           <p className="warning" data-testid="repeated">
             {t.repeated.replace("{names}", () => repeated.join(", "))}

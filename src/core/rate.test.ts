@@ -3,6 +3,7 @@ import {
   billableDays,
   computeRates,
   incomeFrom,
+  outcome,
   type Plan,
   repeatedCosts,
   scenarios,
@@ -46,7 +47,7 @@ describe("rates", () => {
       margin: 0,
     };
     // 50,000 / 0.75 / 200 = 333.33, so 334 once rounded up.
-    expect(rates(micro).threshold).toBeCloseTo(333.333, 2);
+    expect(rates(micro).threshold).toBe(333.34);
     expect(rates(micro).target).toBe(334);
   });
 
@@ -56,7 +57,8 @@ describe("rates", () => {
     expect(rates(more).threshold - rates(plan).threshold).toBe(10);
     // At the target, turnover minus every charge is exactly the 12.5% margin: nothing paid twice.
     const full = scenarios(plan, 400).at(-1);
-    expect(full).toMatchObject({ turnover: 80_000, margin: 10_000, marginShare: 0.125 });
+    // 80,000 - 70,000 of charges, shared between 1 of income and 0.5 of contributions.
+    expect(full).toMatchObject({ turnover: 80_000, outcome: { gap: 6_666, reached: true } });
   });
 
   test("FICHE: refuses to compute without a billable day", () => {
@@ -95,6 +97,10 @@ describe("rates", () => {
     });
   });
 
+  test("blames the margin alone when contributions are based on income", () => {
+    expect(computeRates({ ...plan, margin: 1 })).toEqual({ ok: false, failure: "marginTooHigh" });
+  });
+
   test("does not round an exact amount up by one euro", () => {
     expect(rates({ ...plan, margin: 0 }).target).toBe(350);
   });
@@ -113,7 +119,7 @@ describe("income left by a rate", () => {
     expect(incomeFrom(micro, 4_000)).toBe(-7_000);
   });
 
-  test("the threshold leaves exactly the target income, whatever the plan", () => {
+  test("the threshold is the first rate that reaches the target income, whatever the plan", () => {
     let seed = 11;
     const draw = (limit: number) => {
       seed = (seed * 48_271) % 2_147_483_647;
@@ -128,12 +134,15 @@ describe("income left by a rate", () => {
         margin: draw(19) / 100,
       };
       const { threshold, target, billableDays: days } = rates(drawn);
-      expect(incomeFrom(drawn, threshold * days)).toBeCloseTo(drawn.income, 4);
-      const [last] = scenarios(drawn, target).slice(-1);
-      expect(last?.marginShare ?? -1).toBeGreaterThanOrEqual(drawn.margin - 1e-6);
-      expect(incomeFrom(drawn, (target - 1) * days)).toBeLessThan(
-        drawn.margin ? Infinity : drawn.income + 1e-6,
-      );
+      // The displayed threshold is enough, one cent less is not.
+      const reached = outcome(drawn, threshold * days);
+      expect(reached.reached).toBe(true);
+      expect(reached.monthly).toBeGreaterThanOrEqual(drawn.income / 12);
+      const short = outcome(drawn, (threshold - 0.01) * days);
+      expect(short.reached).toBe(false);
+      expect(short.gap).toBeLessThan(0);
+      expect(short.monthly).toBeLessThan(drawn.income / 12);
+      expect(target).toBeGreaterThanOrEqual(threshold);
     }
   });
 });
@@ -143,17 +152,21 @@ describe("scenarios", () => {
     const rows = scenarios(plan, 400);
     expect(rows.map((row) => row.occupancy)).toEqual([0.5, 0.6, 0.7, 0.8, 0.9, 1]);
     // 100 days at 400 = 40,000 for 70,000 of charges.
-    expect(rows[0]).toMatchObject({ days: 100, turnover: 40_000, margin: -30_000 });
+    expect(rows[0]).toMatchObject({ days: 100, turnover: 40_000, outcome: { gap: -20_000 } });
   });
 
   test("contributions on turnover follow the turnover", () => {
     const micro = { ...plan, contributions: { basis: "turnover", share: 0.25 } as const };
     // 160 days x 400 = 64,000; 48,000 left after contributions; 50,000 to pay.
-    expect(scenarios(micro, 400)[3]?.margin).toBeCloseTo(-2_000, 6);
+    expect(scenarios(micro, 400)[3]?.outcome.gap).toBe(-2_000);
   });
 
-  test("a zero rate has no margin share", () => {
-    expect(scenarios(plan, 0)[5]?.marginShare).toBe(0);
+  test("a zero rate loses the expenses and the whole target", () => {
+    expect(scenarios(plan, 0)[5]?.outcome).toEqual({
+      monthly: -833.34,
+      gap: -50_000,
+      reached: false,
+    });
   });
 });
 

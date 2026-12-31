@@ -114,7 +114,10 @@ input[aria-invalid="true"] {
   .cards td {
     display: flex;
     justify-content: space-between;
-    gap: 1rem;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    /* A figure moves to the next line rather than being cut. */
+    overflow-wrap: normal;
   }
   .cards td::before {
     content: attr(data-label);

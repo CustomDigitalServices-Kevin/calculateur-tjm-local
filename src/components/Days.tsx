@@ -31,7 +31,9 @@ export function Days({ input, update }: Panel) {
   return (
     <section aria-labelledby="days">
       <h2 id="days">
-        <span className="step">1</span>
+        <span className="step" aria-hidden="true">
+          1
+        </span>
         {t.days}
       </h2>
       <p>{t.daysHint}</p>

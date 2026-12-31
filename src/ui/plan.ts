@@ -2,6 +2,7 @@ import type { CostInput } from "../components/Costs";
 import type { Currency } from "../core/currency";
 import { parseNumber, ranges } from "../core/input";
 import type { Basis, Calendar, Plan } from "../core/rate";
+import { frenchYear } from "../core/year";
 import type { Language } from "../i18n/language";
 
 export type CalendarInput = Record<keyof Calendar, string>;
@@ -20,7 +21,7 @@ export interface PlanInput {
   rate: string;
 }
 
-export const example: PlanInput = {
+const firstExample: PlanInput = {
   calendar: {
     weekdays: "261",
     holidays: "9",
@@ -44,6 +45,13 @@ export const example: PlanInput = {
   year: null,
   rate: "",
 };
+
+/** The example starts on the weekdays and holidays of the current year. */
+export function exampleFor(year: number): PlanInput {
+  const { weekdays, holidays } = frenchYear(year);
+  const filled = { weekdays: String(weekdays), holidays: String(holidays) };
+  return { ...firstExample, year, calendar: { ...firstExample.calendar, ...filled } };
+}
 
 export function readCalendar(input: CalendarInput, language: Language): Calendar | null {
   const day = (key: keyof Calendar) => parseNumber(input[key], ranges.days, language);

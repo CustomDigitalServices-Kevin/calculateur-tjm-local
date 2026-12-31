@@ -9,7 +9,9 @@ export function Money({ input, update }: Panel) {
   return (
     <section aria-labelledby="money">
       <h2 id="money">
-        <span className="step">2</span>
+        <span className="step" aria-hidden="true">
+          2
+        </span>
         {t.money}
       </h2>
       <div className="fields">

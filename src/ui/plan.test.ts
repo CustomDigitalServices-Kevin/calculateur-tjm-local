@@ -1,7 +1,9 @@
 import { expect, test } from "vitest";
 import { en } from "../i18n/en";
 import { fr } from "../i18n/fr";
-import { example, readPlan } from "./plan";
+import { exampleFor, readPlan } from "./plan";
+
+const example = exampleFor(2026);
 
 test("turns monthly amounts into yearly ones and percentages into shares", () => {
   const plan = readPlan(example, "fr");
@@ -30,4 +32,11 @@ test("messages give every limit of the field", () => {
   expect(en.invalid.days).toMatch(/366.*one decimal/);
   expect(en.invalid.amount).toMatch(/10,000,000.*two decimals/);
   expect(en.invalid.percent).toMatch(/100.*two decimals/);
+});
+
+test("starts on the calendar of the year", () => {
+  expect(exampleFor(2027)).toMatchObject({
+    year: 2027,
+    calendar: { weekdays: "261", holidays: "7", leave: "25" },
+  });
 });

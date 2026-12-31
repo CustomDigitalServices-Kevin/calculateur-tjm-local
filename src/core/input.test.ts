@@ -23,3 +23,10 @@ test("accepts English thousands separators in English only", () => {
     expect(parseNumber(text, ranges.amount, "en")).toBeNull();
   }
 });
+
+test("reads Swiss thousands separators, only in groups of three", () => {
+  expect(parseNumber("3'500", ranges.amount, "fr")).toBe(3_500);
+  expect(parseNumber("1\u2019234\u2019567.50", ranges.amount, "en")).toBe(1_234_567.5);
+  expect(parseNumber("3\u2009500", ranges.amount, "fr")).toBe(3_500);
+  expect(parseNumber("3'50", ranges.amount, "fr")).toBeNull();
+});

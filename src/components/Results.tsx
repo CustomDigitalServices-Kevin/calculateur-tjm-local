@@ -1,6 +1,6 @@
 import type { Currency } from "../core/currency";
 import { parseNumber, ranges } from "../core/input";
-import { incomeFrom, type Plan, type Rates } from "../core/rate";
+import { outcome, type Plan, type Rates } from "../core/rate";
 import { useLocale } from "../i18n/context";
 import { CopyButton } from "../ui/CopyButton";
 import { type Formats, useFormats } from "../ui/useFormats";
@@ -63,22 +63,23 @@ function Summary({ lines }: { lines: string[] }) {
 export function Results({ plan, rates, currency, tried, tryRate }: Props) {
   const { t, language } = useLocale();
   const formats = useFormats(currency);
-  const { money, percent, days } = formats;
+  const { money, exact, percent, days } = formats;
   const own = parseNumber(tried, ranges.amount, language);
-  const ownIncome = own === null ? null : incomeFrom(plan, own * rates.billableDays) / 12;
+  const result = own === null ? null : outcome(plan, own * rates.billableDays);
+  const goal = exact(plan.income / 12);
   const { basis, share } = plan.contributions;
   const lines = [
     t.share.title,
     t.target + t.share.colon + money(rates.target),
     t.threshold + t.share.colon + money(rates.threshold, 2),
     t.billable + t.share.colon + days(rates.billableDays),
-    t.income + t.share.colon + money(plan.income / 12),
+    t.income + t.share.colon + goal,
     t.contributions + t.share.colon + percent(share, 2) + ", " + t.basisShort[basis],
     t.yearlyCosts + t.share.colon + money(rates.costs),
     t.margin + t.share.colon + percent(plan.margin, 2),
-    ...(own === null || ownIncome === null
+    ...(own === null || result === null
       ? []
-      : [t.share.own.replace("{rate}", () => money(own, 2)) + t.share.colon + money(ownIncome)]),
+      : [t.share.own.replace("{rate}", () => exact(own)) + t.share.colon + exact(result.monthly)]),
   ];
   return (
     <>
@@ -95,11 +96,11 @@ export function Results({ plan, rates, currency, tried, tryRate }: Props) {
             optional
             change={tryRate}
           />
-          {own !== null && ownIncome !== null && (
+          {result && (
             <p role="status" data-testid="own-income" className="own">
-              {t.own[own >= rates.threshold - 0.005 ? "above" : "below"]
-                .replace("{income}", () => money(ownIncome))
-                .replace("{goal}", () => money(plan.income / 12))}
+              {t.own[result.reached ? "above" : "below"]
+                .replace("{income}", () => exact(result.monthly))
+                .replace("{goal}", () => goal)}
             </p>
           )}
         </div>

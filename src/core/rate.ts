@@ -21,12 +21,12 @@ export interface Plan {
   margin: number;
 }
 
-export type Failure = "noBillableDay" | "sharesTooHigh";
+export type Failure = "noBillableDay" | "sharesTooHigh" | "marginTooHigh";
 
 export interface Rates {
   billableDays: number;
   costs: number;
-  /** Day rate that pays costs, contributions and target income, with no margin. */
+  /** Day rate that pays costs, contributions and target income, with no margin, rounded up to the cent. */
   threshold: number;
   /** Day rate including the margin, rounded up to a whole amount. */
   target: number;
@@ -38,7 +38,8 @@ export type Result = { ok: true; rates: Rates } | { ok: false; failure: Failure 
 export function billableDays(calendar: Calendar) {
   const { weekdays, holidays, leave, training, prospecting, admin, idle } = calendar;
   const days = weekdays - holidays - leave - training - prospecting - admin - idle;
-  return Math.round(days * 10) / 10;
+  // Adding 0 turns -0 into 0.
+  return Math.round(days * 10) / 10 + 0;
 }
 
 function total(values: readonly number[]) {
@@ -53,8 +54,9 @@ function burden(plan: Plan) {
 }
 
 /** Round up, without turning 500.00000000000006 into 501. */
-function ceilWhole(value: number) {
-  return Math.ceil(Number(value.toFixed(6)));
+function ceilTo(digits: number, value: number) {
+  const scale = 10 ** digits;
+  return Math.ceil(Number((value * scale).toFixed(6))) / scale;
 }
 
 export function computeRates(plan: Plan): Result {
@@ -63,14 +65,14 @@ export function computeRates(plan: Plan): Result {
   const { fixed, variable } = burden(plan);
   // Shares have four decimals at most, so six keep every real difference and drop the noise.
   const left = Number((1 - variable - plan.margin).toFixed(6));
-  if (left <= 0) return { ok: false, failure: "sharesTooHigh" };
+  if (left <= 0) return { ok: false, failure: variable ? "sharesTooHigh" : "marginTooHigh" };
   return {
     ok: true,
     rates: {
       billableDays: days,
       costs: total(plan.costs),
-      threshold: fixed / (1 - variable) / days,
-      target: ceilWhole(fixed / left / days),
+      threshold: ceilTo(2, fixed / (1 - variable) / days),
+      target: ceilTo(0, fixed / left / days),
     },
   };
 }
@@ -79,11 +81,29 @@ export interface Scenario {
   occupancy: number;
   days: number;
   turnover: number;
-  /** What remains once costs, contributions and target income are paid. Can be negative. */
-  margin: number;
-  marginShare: number;
-  /** Yearly income really earned, contributions paid. Negative when expenses are not covered. */
-  income: number;
+  outcome: Outcome;
+}
+
+export interface Outcome {
+  /** Monthly income really earned, contributions paid. Negative when expenses are not covered. */
+  monthly: number;
+  /** Yearly income above the target, or missing when negative, in whole units rounded down. */
+  gap: number;
+  reached: boolean;
+}
+
+/** Compare a yearly income with the target. The only place that decides whether it is reached. */
+export function outcome(plan: Plan, turnover: number): Outcome {
+  const income = incomeFrom(plan, turnover);
+  // Amounts have cents and days tenths: anything smaller is noise. Rounding down keeps a shortfall visible.
+  const gap = Number((income - plan.income).toFixed(4));
+  const monthly = Math.floor(Number((income / 12).toFixed(6)) * 100) / 100;
+  const reached = gap >= 0;
+  return {
+    monthly: reached ? Math.max(monthly, plan.income / 12) : monthly,
+    gap: Math.floor(gap) + 0,
+    reached,
+  };
 }
 
 /** Income left by a turnover: the whole of it goes to expenses, contributions, then to you. */
@@ -98,13 +118,10 @@ export function incomeFrom(plan: Plan, turnover: number) {
 export const occupancies = [0.5, 0.6, 0.7, 0.8, 0.9, 1];
 
 export function scenarios(plan: Plan, dayRate: number): Scenario[] {
-  const { fixed, variable } = burden(plan);
   return occupancies.map((occupancy) => {
     const days = billableDays(plan.calendar) * occupancy;
     const turnover = days * dayRate;
-    const margin = turnover * (1 - variable) - fixed;
-    const marginShare = turnover > 0 ? margin / turnover : 0;
-    return { occupancy, days, turnover, margin, marginShare, income: incomeFrom(plan, turnover) };
+    return { occupancy, days, turnover, outcome: outcome(plan, turnover) };
   });
 }
 

@@ -11,39 +11,59 @@ interface Props {
 
 export function Occupancy({ plan, dayRate, formats }: Props) {
   const { t } = useLocale();
-  const { money, percent, days } = formats;
+  const { money, exact, percent, days } = formats;
   return (
     <section aria-labelledby="occupancy" className="occupancy">
       <h2 id="occupancy">{t.occupancy}</h2>
-      <p>
-        {t.occupancyHint.replace("{rate}", () => money(dayRate, Number.isInteger(dayRate) ? 0 : 2))}
-      </p>
-      <table className="cards">
+      <p>{t.occupancyHint.replace("{rate}", () => exact(dayRate))}</p>
+      {/* Explicit roles: some screen readers forget them once the rows are shown as cards. */}
+      <table role="table" className="cards">
         <caption className="sr">{t.occupancy}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t.columns.occupancy}</th>
-            <th scope="col">{t.columns.days}</th>
-            <th scope="col">{t.columns.turnover}</th>
-            <th scope="col">{t.columns.income}</th>
-            <th scope="col">{t.columns.margin}</th>
-            <th scope="col">{t.columns.verdict}</th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">
+              {t.columns.occupancy}
+            </th>
+            <th role="columnheader" scope="col">
+              {t.columns.days}
+            </th>
+            <th role="columnheader" scope="col">
+              {t.columns.turnover}
+            </th>
+            <th role="columnheader" scope="col">
+              {t.columns.income}
+            </th>
+            <th role="columnheader" scope="col">
+              {t.columns.margin}
+            </th>
+            <th role="columnheader" scope="col">
+              {t.columns.verdict}
+            </th>
           </tr>
         </thead>
-        <tbody data-testid="scenarios">
+        <tbody role="rowgroup" data-testid="scenarios">
           {scenarios(plan, dayRate).map((row) => {
-            // Half a cent of rounding noise is not a missed target.
-            const reached = row.margin > -0.005;
+            const { monthly, gap, reached } = row.outcome;
             return (
-              <tr key={row.occupancy} className={reached ? "" : "short"}>
-                <th scope="row">{percent(row.occupancy)}</th>
-                <td data-label={t.columns.days}>{days(row.days)}</td>
-                <td data-label={t.columns.turnover}>{money(row.turnover)}</td>
-                <td data-label={t.columns.income}>{money(row.income / 12)}</td>
-                <td data-label={t.columns.margin}>
-                  {money(row.margin)} ({percent(row.marginShare)})
+              <tr role="row" key={row.occupancy} className={reached ? "" : "short"}>
+                <th role="rowheader" scope="row">
+                  {percent(row.occupancy)}
+                </th>
+                <td role="cell" data-label={t.columns.days}>
+                  {days(row.days)}
                 </td>
-                <td data-label={t.columns.verdict}>{reached ? t.reached : t.missed}</td>
+                <td role="cell" data-label={t.columns.turnover}>
+                  {money(row.turnover)}
+                </td>
+                <td role="cell" data-label={t.columns.income}>
+                  {money(monthly)}
+                </td>
+                <td role="cell" data-label={t.columns.margin}>
+                  {money(gap)}
+                </td>
+                <td role="cell" data-label={t.columns.verdict}>
+                  {reached ? t.reached : t.missed}
+                </td>
               </tr>
             );
           })}
