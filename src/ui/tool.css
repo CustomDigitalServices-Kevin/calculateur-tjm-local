@@ -10,8 +10,11 @@
   border-top: 1px solid var(--line);
 }
 .cost > button {
-  /* Line up with the inputs, below the label row. */
-  margin-top: 1.85rem;
+  /* Line up with the inputs, and close the gap when it wraps to its own row. */
+  align-self: end;
+}
+.choice + .fields {
+  margin-top: 1.25rem;
 }
 .choice {
   display: grid;
@@ -61,15 +64,25 @@ input[aria-invalid="true"] {
   font-weight: 400;
   color: var(--muted);
 }
+.summary {
+  margin-block: 0 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+.own {
+  align-self: end;
+}
 .short td:last-child,
 .short td:nth-last-child(2) {
   color: #a34a00;
   font-weight: 600;
 }
-@media (max-width: 40rem) {
-  .cost > button {
-    margin-top: 0;
-  }
+.occupancy {
+  container-type: inline-size;
+}
+/* The width left for the table, in the current text size. */
+@container (max-width: 42rem) {
   /* Each table row becomes a card, nothing scrolls sideways. */
   .cards,
   .cards tbody {

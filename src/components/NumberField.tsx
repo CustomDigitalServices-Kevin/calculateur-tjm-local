@@ -7,13 +7,16 @@ interface Props {
   label: string;
   value: string;
   testId: string;
+  /** An empty field is a valid answer. */
+  optional?: boolean;
   change: (value: string) => void;
 }
 
-export function NumberField({ kind, label, value, testId, change }: Props) {
+export function NumberField({ kind, label, value, testId, optional, change }: Props) {
   const { t, language } = useLocale();
   const errorId = useId();
-  const invalid = parseNumber(value, ranges[kind], language) === null;
+  const invalid =
+    !(optional && !value.trim()) && parseNumber(value, ranges[kind], language) === null;
   return (
     <label>
       {label}

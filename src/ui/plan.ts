@@ -1,4 +1,5 @@
 import type { CostInput } from "../components/Costs";
+import type { Currency } from "../core/currency";
 import { parseNumber, ranges } from "../core/input";
 import type { Basis, Calendar, Plan } from "../core/rate";
 import type { Language } from "../i18n/language";
@@ -12,6 +13,11 @@ export interface PlanInput {
   basis: Basis;
   margin: string;
   costs: CostInput[];
+  currency: Currency;
+  /** Year used to fill the weekdays and holidays, null once they are typed. */
+  year: number | null;
+  /** Day rate to try, empty for the computed one. */
+  rate: string;
 }
 
 export const example: PlanInput = {
@@ -34,6 +40,9 @@ export const example: PlanInput = {
     { id: 3, name: { example: "insurance" }, amount: "50", period: "month" },
     { id: 4, name: { example: "accounting" }, amount: "120", period: "month" },
   ],
+  currency: "EUR",
+  year: null,
+  rate: "",
 };
 
 export function readCalendar(input: CalendarInput, language: Language): Calendar | null {

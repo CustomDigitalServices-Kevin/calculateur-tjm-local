@@ -1,4 +1,4 @@
-/** Every amount is in euros per year, every share between 0 and 1. */
+/** Every amount is per year, in one currency, every share between 0 and 1. */
 export interface Calendar {
   weekdays: number;
   holidays: number;
@@ -28,7 +28,7 @@ export interface Rates {
   costs: number;
   /** Day rate that pays costs, contributions and target income, with no margin. */
   threshold: number;
-  /** Day rate including the margin, rounded up to the next euro. */
+  /** Day rate including the margin, rounded up to a whole amount. */
   target: number;
 }
 
@@ -53,7 +53,7 @@ function burden(plan: Plan) {
 }
 
 /** Round up, without turning 500.00000000000006 into 501. */
-function ceilEuro(value: number) {
+function ceilWhole(value: number) {
   return Math.ceil(Number(value.toFixed(6)));
 }
 
@@ -70,7 +70,7 @@ export function computeRates(plan: Plan): Result {
       billableDays: days,
       costs: total(plan.costs),
       threshold: fixed / (1 - variable) / days,
-      target: ceilEuro(fixed / left / days),
+      target: ceilWhole(fixed / left / days),
     },
   };
 }
@@ -82,6 +82,17 @@ export interface Scenario {
   /** What remains once costs, contributions and target income are paid. Can be negative. */
   margin: number;
   marginShare: number;
+  /** Yearly income really earned, contributions paid. Negative when expenses are not covered. */
+  income: number;
+}
+
+/** Income left by a turnover: the whole of it goes to expenses, contributions, then to you. */
+export function incomeFrom(plan: Plan, turnover: number) {
+  const { basis, share } = plan.contributions;
+  if (basis === "turnover") return turnover * (1 - share) - total(plan.costs);
+  const profit = turnover - total(plan.costs);
+  // No contributions on a loss.
+  return profit > 0 ? profit / (1 + share) : profit;
 }
 
 export const occupancies = [0.5, 0.6, 0.7, 0.8, 0.9, 1];
@@ -92,7 +103,8 @@ export function scenarios(plan: Plan, dayRate: number): Scenario[] {
     const days = billableDays(plan.calendar) * occupancy;
     const turnover = days * dayRate;
     const margin = turnover * (1 - variable) - fixed;
-    return { occupancy, days, turnover, margin, marginShare: turnover > 0 ? margin / turnover : 0 };
+    const marginShare = turnover > 0 ? margin / turnover : 0;
+    return { occupancy, days, turnover, margin, marginShare, income: incomeFrom(plan, turnover) };
   });
 }
 

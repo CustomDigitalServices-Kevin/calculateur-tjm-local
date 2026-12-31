@@ -1,92 +1,111 @@
-import { type Plan, type Rates, scenarios } from "../core/rate";
+import type { Currency } from "../core/currency";
+import { parseNumber, ranges } from "../core/input";
+import { incomeFrom, type Plan, type Rates } from "../core/rate";
 import { useLocale } from "../i18n/context";
+import { CopyButton } from "../ui/CopyButton";
+import { type Formats, useFormats } from "../ui/useFormats";
+import { NumberField } from "./NumberField";
+import { Occupancy } from "./Occupancy";
 
-function useFormats() {
-  const { language } = useLocale();
-  const locale = language === "fr" ? "fr-FR" : "en-US";
-  const money = (value: number, digits: number) =>
-    new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency: "EUR",
-      maximumFractionDigits: digits,
-      minimumFractionDigits: digits,
-    }).format(value);
-  const percent = (value: number) =>
-    new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 }).format(value);
-  const days = (value: number) =>
-    new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
-  return { money, percent, days };
+interface Props {
+  plan: Plan;
+  rates: Rates;
+  currency: Currency;
+  /** Typed day rate to try, possibly empty. */
+  tried: string;
+  tryRate: (rate: string) => void;
 }
 
-function Occupancy({ plan, rates }: { plan: Plan; rates: Rates }) {
+function Figures({ rates, formats }: { rates: Rates; formats: Formats }) {
   const { t } = useLocale();
-  const { money, percent, days } = useFormats();
+  const { money } = formats;
   return (
-    <section aria-labelledby="occupancy">
-      <h2 id="occupancy">{t.occupancy}</h2>
-      <p>{t.occupancyHint}</p>
-      <table className="cards">
-        <caption className="sr">{t.occupancy}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t.columns.occupancy}</th>
-            <th scope="col">{t.columns.days}</th>
-            <th scope="col">{t.columns.turnover}</th>
-            <th scope="col">{t.columns.margin}</th>
-            <th scope="col">{t.columns.verdict}</th>
-          </tr>
-        </thead>
-        <tbody data-testid="scenarios">
-          {scenarios(plan, rates.target).map((row) => {
-            // Half a cent of rounding noise is not a missed target.
-            const reached = row.margin > -0.005;
-            return (
-              <tr key={row.occupancy} className={reached ? "" : "short"}>
-                <th scope="row">{percent(row.occupancy)}</th>
-                <td data-label={t.columns.days}>{days(row.days)}</td>
-                <td data-label={t.columns.turnover}>{money(row.turnover, 0)}</td>
-                <td data-label={t.columns.margin}>
-                  {money(row.margin, 0)} ({percent(row.marginShare)})
-                </td>
-                <td data-label={t.columns.verdict}>{reached ? t.reached : t.missed}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+    <section aria-labelledby="result" className="result">
+      <h2 id="result">{t.result}</h2>
+      <dl className="figures">
+        <div>
+          <dt>{t.target}</dt>
+          <dd className="big" data-testid="target">
+            {money(rates.target)}
+          </dd>
+          <dd className="note">{t.targetHint}</dd>
+        </div>
+        <div>
+          <dt>{t.threshold}</dt>
+          <dd className="big" data-testid="threshold">
+            {money(rates.threshold, 2)}
+          </dd>
+          <dd className="note">{t.thresholdHint}</dd>
+        </div>
+        <div>
+          <dt>{t.yearlyCosts}</dt>
+          <dd data-testid="yearly-costs">{money(rates.costs)}</dd>
+        </div>
+      </dl>
     </section>
   );
 }
 
-export function Results({ plan, rates }: { plan: Plan; rates: Rates }) {
+function Summary({ lines }: { lines: string[] }) {
   const { t } = useLocale();
-  const { money } = useFormats();
+  const text = lines.join("\n");
+  return (
+    <section aria-labelledby="summary">
+      <h2 id="summary">{t.share.heading}</h2>
+      <pre className="summary" data-testid="summary">
+        {text}
+      </pre>
+      <CopyButton text={text} testId="copy" label={t.share.button} />
+    </section>
+  );
+}
+
+export function Results({ plan, rates, currency, tried, tryRate }: Props) {
+  const { t, language } = useLocale();
+  const formats = useFormats(currency);
+  const { money, percent, days } = formats;
+  const own = parseNumber(tried, ranges.amount, language);
+  const ownIncome = own === null ? null : incomeFrom(plan, own * rates.billableDays) / 12;
+  const { basis, share } = plan.contributions;
+  const lines = [
+    t.share.title,
+    t.target + t.share.colon + money(rates.target),
+    t.threshold + t.share.colon + money(rates.threshold, 2),
+    t.billable + t.share.colon + days(rates.billableDays),
+    t.income + t.share.colon + money(plan.income / 12),
+    t.contributions + t.share.colon + percent(share, 2) + ", " + t.basisShort[basis],
+    t.yearlyCosts + t.share.colon + money(rates.costs),
+    t.margin + t.share.colon + percent(plan.margin, 2),
+    ...(own === null || ownIncome === null
+      ? []
+      : [t.share.own.replace("{rate}", () => money(own, 2)) + t.share.colon + money(ownIncome)]),
+  ];
   return (
     <>
-      <section aria-labelledby="result" className="result">
-        <h2 id="result">{t.result}</h2>
-        <dl className="figures">
-          <div>
-            <dt>{t.target}</dt>
-            <dd className="big" data-testid="target">
-              {money(rates.target, 0)}
-            </dd>
-            <dd className="note">{t.targetHint}</dd>
-          </div>
-          <div>
-            <dt>{t.threshold}</dt>
-            <dd className="big" data-testid="threshold">
-              {money(rates.threshold, 2)}
-            </dd>
-            <dd className="note">{t.thresholdHint}</dd>
-          </div>
-          <div>
-            <dt>{t.yearlyCosts}</dt>
-            <dd data-testid="yearly-costs">{money(rates.costs, 0)}</dd>
-          </div>
-        </dl>
+      <Figures rates={rates} formats={formats} />
+      <section aria-labelledby="try">
+        <h2 id="try">{t.own.heading}</h2>
+        <p>{t.own.hint}</p>
+        <div className="fields">
+          <NumberField
+            kind="amount"
+            label={t.own.rate + " (" + currency + ")"}
+            value={tried}
+            testId="own-rate"
+            optional
+            change={tryRate}
+          />
+          {own !== null && ownIncome !== null && (
+            <p role="status" data-testid="own-income" className="own">
+              {t.own[own >= rates.threshold - 0.005 ? "above" : "below"]
+                .replace("{income}", () => money(ownIncome))
+                .replace("{goal}", () => money(plan.income / 12))}
+            </p>
+          )}
+        </div>
       </section>
-      <Occupancy plan={plan} rates={rates} />
+      <Occupancy plan={plan} dayRate={own ?? rates.target} formats={formats} />
+      <Summary lines={lines} />
     </>
   );
 }

@@ -13,7 +13,7 @@ async function fill(page: Page) {
 
 for (const [language, threshold, target] of [
   ["fr", "350,15\u00a0€", "401\u00a0€"],
-  ["en", "€350.15", "€401"],
+  ["en", "$350.15", "$401"],
 ] as const) {
   test("computes the threshold, the target and the scenarios, " + language, async ({ page }) => {
     await openApp(page, language);
@@ -55,7 +55,7 @@ test("reads English thousands separators", async ({ page }) => {
   await openApp(page, "en");
   await page.getByTestId("income").fill("3,500");
   // The starting example: 64,860 to pay over 180 days.
-  await expect(page.getByTestId("threshold")).toHaveText("€360.33");
+  await expect(page.getByTestId("threshold")).toHaveText("$360.33");
 });
 
 test("FICHE: warns about an expense entered twice", async ({ page }) => {
@@ -78,4 +78,52 @@ test("keeps the workflow usable at 320 px", async ({ page }) => {
   await expect(page.getByTestId("failure")).toBeVisible();
   await accessible(page);
   await fits(page);
+});
+
+test("shows what the user's own rate leaves, and uses it in the table", async ({ page }) => {
+  await openApp(page);
+  await fill(page);
+  await page.getByTestId("own-rate").fill("400");
+  // (80,000 - 10,000) / 1.5 / 12 = 3,888.89.
+  await expect(page.getByTestId("own-income")).toContainText("3\u202f889\u00a0€ par mois");
+  await expect(page.getByTestId("own-income")).toContainText("est atteint");
+  await expect(page.getByTestId("scenarios").getByRole("row").last()).toContainText(
+    "80\u202f000\u00a0€",
+  );
+  await page.getByTestId("own-rate").fill("300");
+  await expect(page.getByTestId("own-income")).toContainText("2\u202f778\u00a0€ par mois");
+  await expect(page.getByTestId("own-income")).toContainText("n'est pas atteint");
+  await expect(page.getByTestId("summary")).toContainText("TJM de 300,00");
+  await accessible(page);
+  await fits(page);
+  await page.getByTestId("own-rate").fill("");
+  await expect(page.getByTestId("own-income")).toHaveCount(0);
+  await expect(page.getByTestId("target")).toHaveText("401\u00a0€");
+});
+
+test("fills the weekdays and holidays of a year", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-31T10:00:00"));
+  await openApp(page);
+  await page.getByTestId("year-2027").click();
+  await expect(page.getByTestId("weekdays")).toHaveValue("261");
+  await expect(page.getByTestId("holidays")).toHaveValue("7");
+  await expect(page.getByTestId("billable")).toHaveText("182");
+  await expect(page.getByTestId("year-2027")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("leave").fill("30");
+  await expect(page.getByTestId("year-2027")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("holidays").fill("8");
+  await expect(page.getByTestId("year-2027")).toHaveAttribute("aria-pressed", "false");
+});
+
+test("changes the currency, removes one line at a time and keeps odd names", async ({ page }) => {
+  await openApp(page);
+  await page.getByTestId("currency").selectOption("CHF");
+  await expect(page.getByTestId("target")).toContainText("CHF");
+  await expect(page.getByTestId("scenarios")).not.toContainText("€");
+  await page.getByTestId("cost-remove-1").dblclick();
+  await expect(page.getByTestId("cost-name-3")).toBeVisible();
+  await page.getByTestId("cost-remove-3").press("Enter");
+  await expect(page.getByTestId("cost-add")).toBeFocused();
+  await page.getByTestId("cost-name-1").fill("$& {name}");
+  await expect(page.getByTestId("cost-remove-1")).toHaveText("Supprimer $& {name}");
 });

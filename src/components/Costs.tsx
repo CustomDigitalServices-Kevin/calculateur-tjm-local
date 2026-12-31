@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import type { Currency } from "../core/currency";
 import { parseNumber, ranges } from "../core/input";
 import { repeatedCosts } from "../core/rate";
 import type { fr } from "../i18n/fr";
@@ -17,11 +19,13 @@ const MAX_COSTS = 30;
 
 interface Props {
   costs: CostInput[];
+  currency: Currency;
   setCosts: (costs: CostInput[]) => void;
 }
 
-export function Costs({ costs, setCosts }: Props) {
+export function Costs({ costs, currency, setCosts }: Props) {
   const { t, language } = useLocale();
+  const addButton = useRef<HTMLButtonElement>(null);
   const nameOf = ({ name }: CostInput) => ("text" in name ? name.text : t.examples[name.example]);
   const repeated = repeatedCosts(
     costs.map((cost) => ({
@@ -62,7 +66,7 @@ export function Costs({ costs, setCosts }: Props) {
             </label>
             <NumberField
               kind="amount"
-              label={t.costAmount}
+              label={t.costAmount + " (" + currency + ")"}
               value={cost.amount}
               testId={"cost-amount" + suffix}
               change={(amount) => {
@@ -83,22 +87,35 @@ export function Costs({ costs, setCosts }: Props) {
             />
             <button
               data-testid={"cost-remove" + suffix}
-              onClick={() => {
+              onClick={(event) => {
+                // The next line moves under the pointer: a double click must not remove it too.
+                if (event.detail > 1) return;
                 setCosts(costs.filter((item) => item.id !== cost.id));
+                // The clicked button goes away with its line.
+                addButton.current?.focus();
               }}
             >
-              {t.remove.replace("{name}", nameOf(cost) || line)}
+              {t.remove.replace("{name}", () => nameOf(cost).trim() || line)}
             </button>
           </fieldset>
         );
       })}
-      <button data-testid="cost-add" disabled={costs.length >= MAX_COSTS} onClick={add}>
+      <button
+        ref={addButton}
+        data-testid="cost-add"
+        disabled={costs.length >= MAX_COSTS}
+        onClick={add}
+        onKeyDown={(event) => {
+          // A key still held down after a removal would add lines.
+          if (event.repeat) event.preventDefault();
+        }}
+      >
         {t.add}
       </button>
       <div role="status">
         {repeated.length > 0 && (
           <p className="warning" data-testid="repeated">
-            {t.repeated.replace("{names}", repeated.join(", "))}
+            {t.repeated.replace("{names}", () => repeated.join(", "))}
           </p>
         )}
       </div>

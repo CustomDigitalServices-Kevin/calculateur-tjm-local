@@ -7,9 +7,10 @@ export const en: Dictionary<typeof fr> = {
   privacy:
     "Your figures stay in this browser and disappear when you close the tab. Only the interface language is stored.",
   marks:
-    "Independent tool by Custom Digital Services. Estimate before tax, not accounting, tax or social security advice.",
+    "Independent tool by Custom Digital Services. Estimate before VAT, not accounting, tax or social security advice.",
   days: "Billable days",
   daysHint: "Everything is in days per year. The values shown are an example to replace.",
+  year: "Fill in the weekdays and French public holidays of",
   calendar: {
     weekdays: "Days from Monday to Friday",
     holidays: "Public holidays on weekdays",
@@ -21,17 +22,19 @@ export const en: Dictionary<typeof fr> = {
   },
   billable: "Billable days per year",
   money: "Income and charges",
-  income: "Target income per month, before income tax (€)",
-  contributions: "Contribution rate (%)",
+  income: "Target income per month, before income tax",
+  currency: "Currency",
+  contributions: "Contribution rate",
   basis: "Contributions based on",
   bases: { turnover: "Turnover", income: "Target income" },
+  basisShort: { turnover: "on turnover", income: "on the target income" },
   contributionsHint:
-    "The rate depends on your status and the year. Use the one from your authority or accountant, the tool suggests no official rate.",
-  margin: "Safety margin (% of the rate)",
+    "In the French micro-entreprise scheme, contributions are based on turnover, which is also capped. For other businesses, start from the income. The rate depends on your status and the year. Use the one from your authority or accountant, the tool suggests no official rate.",
+  margin: "Safety margin, as a share of the rate",
   costs: "Business expenses",
   costsHint: "Enter each expense once, and never the contributions, already covered by the rate.",
   costName: "Expense",
-  costAmount: "Amount (€)",
+  costAmount: "Amount",
   period: "Frequency",
   periods: { month: "Per month", year: "Per year" },
   add: "Add an expense",
@@ -48,23 +51,40 @@ export const en: Dictionary<typeof fr> = {
   threshold: "Daily threshold",
   thresholdHint: "Below it, the target income is not reached.",
   target: "Target rate",
-  targetHint: "Threshold plus safety margin, rounded up to the next euro.",
+  targetHint: "Threshold plus safety margin, rounded up to a whole amount.",
   yearlyCosts: "Expenses per year",
+  own: {
+    heading: "What about your own rate?",
+    hint: "Enter the day rate you charge or the one a client offers. The next table uses it too. Leave it empty to keep the target rate.",
+    rate: "Day rate to try",
+    above:
+      "If every billable day is sold, you keep {income} per month. The target income of {goal} is reached.",
+    below:
+      "If every billable day is sold, you keep {income} per month. The target income of {goal} is not reached.",
+  },
+  share: {
+    heading: "Summary",
+    button: "Copy the summary",
+    title: "Freelance day rate, before VAT (estimate)",
+    colon: ": ",
+    own: "Income per month with a day rate of {rate}",
+  },
   occupancy: "What if some days are not sold?",
   occupancyHint:
-    "Margin left at the target rate once expenses, contributions and target income are paid.",
+    "For a rate of {rate}. Occupancy is the share of your billable days that you really sell. The income is what you keep once expenses and contributions are paid; the margin is what exceeds the target income, or what is missing.",
   columns: {
     occupancy: "Occupancy",
     days: "Days sold",
     turnover: "Turnover",
-    margin: "Margin",
+    income: "Income per month",
+    margin: "Margin per year",
     verdict: "Target income",
   },
   reached: "Reached",
   missed: "Not reached",
   failures: {
     noBillableDay:
-      "No billable day: absences and unsold time exceed the days of the year. Reduce them to compute a rate.",
+      "No billable day: absences and unsold time use up all the days of the year. Reduce them to compute a rate.",
     sharesTooHigh:
       "Contributions and margin absorb the whole turnover. Lower one of the two rates.",
     incomplete: "Correct the highlighted fields to compute your rate.",

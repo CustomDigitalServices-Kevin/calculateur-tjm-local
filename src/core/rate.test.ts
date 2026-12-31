@@ -1,5 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { billableDays, computeRates, type Plan, repeatedCosts, scenarios } from "./rate";
+import {
+  billableDays,
+  computeRates,
+  incomeFrom,
+  type Plan,
+  repeatedCosts,
+  scenarios,
+} from "./rate";
 
 // 261 - 9 - 25 - 5 - 12 - 10 = 200 billable days.
 const calendar = {
@@ -90,6 +97,44 @@ describe("rates", () => {
 
   test("does not round an exact amount up by one euro", () => {
     expect(rates({ ...plan, margin: 0 }).target).toBe(350);
+  });
+});
+
+describe("income left by a rate", () => {
+  test("contributions on income: 80,000 minus 10,000, shared between income and 50%", () => {
+    expect(incomeFrom(plan, 80_000)).toBeCloseTo(46_666.67, 2);
+    // Nothing earned: expenses are lost, and a loss pays no contributions.
+    expect(incomeFrom(plan, 4_000)).toBe(-6_000);
+  });
+
+  test("contributions on turnover are due even without a profit", () => {
+    const micro = { ...plan, contributions: { basis: "turnover", share: 0.25 } as const };
+    expect(incomeFrom(micro, 80_000)).toBe(50_000);
+    expect(incomeFrom(micro, 4_000)).toBe(-7_000);
+  });
+
+  test("the threshold leaves exactly the target income, whatever the plan", () => {
+    let seed = 11;
+    const draw = (limit: number) => {
+      seed = (seed * 48_271) % 2_147_483_647;
+      return seed % limit;
+    };
+    for (let run = 0; run < 2_000; run++) {
+      const drawn: Plan = {
+        calendar: { ...calendar, idle: draw(199) },
+        income: draw(200_000),
+        costs: [draw(20_000), draw(9_000)],
+        contributions: { basis: draw(2) ? "turnover" : "income", share: draw(80) / 100 },
+        margin: draw(19) / 100,
+      };
+      const { threshold, target, billableDays: days } = rates(drawn);
+      expect(incomeFrom(drawn, threshold * days)).toBeCloseTo(drawn.income, 4);
+      const [last] = scenarios(drawn, target).slice(-1);
+      expect(last?.marginShare ?? -1).toBeGreaterThanOrEqual(drawn.margin - 1e-6);
+      expect(incomeFrom(drawn, (target - 1) * days)).toBeLessThan(
+        drawn.margin ? Infinity : drawn.income + 1e-6,
+      );
+    }
   });
 });
 
