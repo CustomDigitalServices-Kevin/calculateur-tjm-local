@@ -98,7 +98,11 @@ describe("rates", () => {
   });
 
   test("blames the margin alone when contributions are based on income", () => {
-    expect(computeRates({ ...plan, margin: 1 })).toEqual({ ok: false, failure: "marginTooHigh" });
+    const failure = { ok: false, failure: "marginTooHigh" };
+    expect(computeRates({ ...plan, margin: 1 })).toEqual(failure);
+    // Lowering the contributions would not help here either.
+    const contributions = { basis: "turnover", share: 0.45 } as const;
+    expect(computeRates({ ...plan, contributions, margin: 1 })).toEqual(failure);
   });
 
   test("does not round an exact amount up by one euro", () => {
@@ -111,6 +115,16 @@ describe("income left by a rate", () => {
     expect(incomeFrom(plan, 80_000)).toBeCloseTo(46_666.67, 2);
     // Nothing earned: expenses are lost, and a loss pays no contributions.
     expect(incomeFrom(plan, 4_000)).toBe(-6_000);
+  });
+
+  test("keeps the exact cent of the monthly income", () => {
+    const micro: Plan = {
+      ...plan,
+      costs: [3_960],
+      contributions: { basis: "turnover", share: 0.2 },
+    };
+    // (200.02 x 180 x 0.8 - 3,960) / 12 = 2,070.24, which floats just below in binary.
+    expect(outcome(micro, 200.02 * 180).monthly).toBe(2_070.24);
   });
 
   test("contributions on turnover are due even without a profit", () => {

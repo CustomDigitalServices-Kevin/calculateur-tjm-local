@@ -146,6 +146,7 @@ test("the sentence and the table agree around the threshold", async ({ page }) =
   await expect(page.getByTestId("own-income")).toContainText("n'est pas atteint");
   await expect(full).toContainText("Non atteint");
   await expect(full).toContainText("-1\u00a0€");
+  await expect(full).toContainText("3\u202f499\u00a0€");
 });
 
 test("stops at 30 expenses and keeps the keyboard focus", async ({ page }) => {

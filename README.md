@@ -18,7 +18,8 @@ navigateur. Outil gratuit sous [licence MIT](LICENSE).
 - À payer = revenu visé + frais + cotisations. Chaque frais est compté une seule fois.
 - Seuil = à payer / jours facturables, arrondi au centime supérieur. Si les cotisations portent sur le chiffre d'affaires, elles
   s'appliquent au tarif lui-même : seuil = (revenu + frais) / (1 - taux) / jours.
-- Marge nette = revenu laissé moins revenu visé, sur l'année, cotisations payées.
+- Marge nette = revenu laissé moins revenu visé, sur l'année, cotisations payées. Dans le tableau, revenu et
+  marge sont arrondis à l'unité inférieure.
 - Tarif cible = tarif qui laisse la marge choisie, en pourcentage du tarif, arrondi à l'unité supérieure.
 - Revenu laissé par un tarif = (chiffre d'affaires - frais) / (1 + taux), ou chiffre d'affaires x (1 - taux) -
   frais si les cotisations portent sur le chiffre d'affaires. Une perte ne paie pas de cotisations sur le revenu.
@@ -62,7 +63,8 @@ Set a day rate from your target income and the days you can really bill, in your
 - To pay = target income + expenses + contributions. Each expense counts once.
 - Threshold = to pay / billable days, rounded up to the cent. When contributions are based on turnover they apply to the rate
   itself: threshold = (income + expenses) / (1 - rate) / days.
-- Net margin = income left minus target income, over the year, contributions paid.
+- Net margin = income left minus target income, over the year, contributions paid. In the table, income and
+  margin are rounded down to a whole amount.
 - Target rate = the rate that leaves the chosen margin, as a share of the rate, rounded up to a whole amount.
 - Income left by a rate = (turnover - expenses) / (1 + rate), or turnover x (1 - rate) - expenses when
   contributions are based on turnover. A loss pays no contributions on income.

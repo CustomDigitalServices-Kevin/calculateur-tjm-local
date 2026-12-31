@@ -65,7 +65,8 @@ export function computeRates(plan: Plan): Result {
   const { fixed, variable } = burden(plan);
   // Shares have four decimals at most, so six keep every real difference and drop the noise.
   const left = Number((1 - variable - plan.margin).toFixed(6));
-  if (left <= 0) return { ok: false, failure: variable ? "sharesTooHigh" : "marginTooHigh" };
+  if (left <= 0)
+    return { ok: false, failure: variable && plan.margin < 1 ? "sharesTooHigh" : "marginTooHigh" };
   return {
     ok: true,
     rates: {
@@ -97,7 +98,7 @@ export function outcome(plan: Plan, turnover: number): Outcome {
   const income = incomeFrom(plan, turnover);
   // Amounts have cents and days tenths: anything smaller is noise. Rounding down keeps a shortfall visible.
   const gap = Number((income - plan.income).toFixed(4));
-  const monthly = Math.floor(Number((income / 12).toFixed(6)) * 100) / 100;
+  const monthly = Math.floor(Number(((income / 12) * 100).toFixed(4))) / 100;
   const reached = gap >= 0;
   return {
     monthly: reached ? Math.max(monthly, plan.income / 12) : monthly,

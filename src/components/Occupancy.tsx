@@ -56,7 +56,7 @@ export function Occupancy({ plan, dayRate, formats }: Props) {
                   {money(row.turnover)}
                 </td>
                 <td role="cell" data-label={t.columns.income}>
-                  {money(monthly)}
+                  {money(Math.floor(monthly))}
                 </td>
                 <td role="cell" data-label={t.columns.margin}>
                   {money(gap)}
